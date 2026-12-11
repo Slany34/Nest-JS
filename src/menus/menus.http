@@ -1,0 +1,55 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการอาหารทั้งหมดแบบแบ่งหน้า คาดหวัง 200
+GET {{host}}/menus?page=1&limit=3
+
+### 2. กรองด้วย shop และ maxPrice พร้อมกัน คาดหวัง 200
+GET {{host}}/menus?shop=ครัวคุณป้า&maxPrice=65
+
+### 3. ค้นหาจากชื่ออาหารและชื่อร้านไม่สนตัวพิมพ์ใหญ่เล็ก คาดหวัง 200
+GET {{host}}/menus/search?q=ก๋วยเตี๋ยว
+
+### 4. อ่านรายการอาหารรายตัว คาดหวัง 200
+GET {{host}}/menus/1
+
+### 5. สร้างรายการอาหารใหม่ คาดหวัง 201
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ข้าวไก่เทอริยากิ",
+  "shop": "ครัวคุณป้า",
+  "category": "rice",
+  "price": 65,
+  "spicyLevel": 1
+}
+
+### 6. แก้ไขราคาและระดับความเผ็ดด้วย PATCH คาดหวัง 200
+PATCH {{host}}/menus/2
+Content-Type: application/json
+
+{
+  "price": 55,
+  "spicyLevel": 5
+}
+
+### 7. ลบรายการอาหารตาม id คาดหวัง 204
+DELETE {{host}}/menus/10
+
+### 8. ข้อมูลผิด: maxPrice ติดลบ คาดหวัง 400
+GET {{host}}/menus?maxPrice=-10
+
+### 9. ข้อมูลผิด: spicyLevel เกิน 5 ตอนสร้างรายการ คาดหวัง 400
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ผัดเผ็ดปลาดุก",
+  "shop": "ครัวคุณป้า",
+  "category": "rice",
+  "price": 60,
+  "spicyLevel": 8
+}
+
+### 10. ไม่พบรายการตาม id คาดหวัง 404
+GET {{host}}/menus/999

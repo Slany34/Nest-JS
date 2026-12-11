@@ -1,0 +1,55 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการจองทั้งหมดแบบแบ่งหน้า คาดหวัง 200
+GET {{host}}/bookings?page=1&limit=3
+
+### 2. กรองด้วย room และ date พร้อมกัน คาดหวัง 200
+GET {{host}}/bookings?room=R301&date=2026-12-10
+
+### 3. ค้นหาจากชื่อผู้จองไม่สนตัวพิมพ์ใหญ่เล็ก คาดหวัง 200
+GET {{host}}/bookings/search?q=สมชาย
+
+### 4. อ่านรายการจองรายตัว คาดหวัง 200
+GET {{host}}/bookings/1
+
+### 5. สร้างการจองห้องประชุมใหม่ คาดหวัง 201
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookedBy": "กานต์ธิดา วัฒนากุล",
+  "date": "2026-12-16",
+  "startHour": 9,
+  "hours": 2
+}
+
+### 6. แก้ไขเวลาเริ่มและจำนวนชั่วโมงด้วย PATCH คาดหวัง 200
+PATCH {{host}}/bookings/2
+Content-Type: application/json
+
+{
+  "startHour": 14,
+  "hours": 2
+}
+
+### 7. ลบรายการจองตาม id คาดหวัง 204
+DELETE {{host}}/bookings/10
+
+### 8. ข้อมูลผิด: รูปแบบวันที่ไม่ตรง YYYY-MM-DD คาดหวัง 400
+GET {{host}}/bookings?date=10-12-2026
+
+### 9. ข้อมูลผิด: startHour อยู่นอกช่วง 8 ถึง 18 ตอนสร้างรายการ คาดหวัง 400
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "ทดสอบ จอง",
+  "date": "2026-12-16",
+  "startHour": 20,
+  "hours": 1
+}
+
+### 10. ไม่พบรายการจองตาม id คาดหวัง 404
+GET {{host}}/bookings/999

@@ -1,0 +1,55 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการทั้งหมดแบบแบ่งหน้า คาดหวัง 200
+GET {{host}}/equipments?page=1&limit=3
+
+### 2. กรองด้วย type และ status พร้อมกัน คาดหวัง 200
+GET {{host}}/equipments?type=sensor&status=available
+
+### 3. ค้นหาจากชื่ออุปกรณ์ไม่สนตัวพิมพ์ใหญ่เล็ก คาดหวัง 200
+GET {{host}}/equipments/search?q=SENSOR
+
+### 4. อ่านอุปกรณ์รายตัวตาม id คาดหวัง 200
+GET {{host}}/equipments/1
+
+### 5. สร้างอุปกรณ์ใหม่ คาดหวัง 201
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Oscilloscope Rigol DS1054Z",
+  "type": "sensor",
+  "status": "available",
+  "pricePerDay": 250,
+  "year": 2567
+}
+
+### 6. แก้ไขบางเขตข้อมูลด้วย PATCH คาดหวัง 200
+PATCH {{host}}/equipments/2
+Content-Type: application/json
+
+{
+  "status": "available",
+  "pricePerDay": 480
+}
+
+### 7. ลบอุปกรณ์ตาม id คาดหวัง 204
+DELETE {{host}}/equipments/10
+
+### 8. ข้อมูลผิด: type ไม่อยู่ในรายการที่กำหนด คาดหวัง 400
+GET {{host}}/equipments?type=drone
+
+### 9. ข้อมูลผิด: ส่งค่า pricePerDay เกินขอบเขตตอนสร้าง คาดหวัง 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "High-End Camera",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 9999,
+  "year": 2567
+}
+
+### 10. ไม่พบรายการตาม id คาดหวัง 404
+GET {{host}}/equipments/999
