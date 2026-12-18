@@ -53,3 +53,92 @@ Content-Type: application/json
 
 ### 10. ไม่พบรายการตาม id คาดหวัง 404
 GET {{host}}/menus/999
+
+
+
+03 -pipe-zod
+
+@host = http://localhost:3000/v1
+
+### 1. ดูรายการอาหารทั้งหมด (คาดหวัง 200)
+GET {{host}}/menus?page=1&limit=3
+
+### 2. กรองตาม category และ maxPrice (คาดหวัง 200)
+GET {{host}}/menus?category=rice&maxPrice=60
+
+### 3. ค้นหาเมนู (คาดหวัง 200)
+GET {{host}}/menus/search?q=กะเพรา
+
+### 4. ดูเมนูรายตัว (คาดหวัง 200)
+GET {{host}}/menus/1
+
+### 5. สร้างเมนูใหม่พร้อมแอบส่ง id (คาดหวัง 201 และได้ id: 11)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "ข้าวมันไก่ต้ม",
+  "shop": "ร้านป้าแดง",
+  "category": "rice",
+  "price": 50,
+  "spicyLevel": 1
+}
+
+### 6. แก้ไขเมนู (คาดหวัง 200)
+PATCH {{host}}/menus/1
+Content-Type: application/json
+
+{
+  "price": 55
+}
+
+### 7. ลบเมนู (คาดหวัง 204)
+DELETE {{host}}/menus/11
+
+### ผิดพลาด 1: maxPrice ติดลบ (คาดหวัง 400)
+GET {{host}}/menus?maxPrice=-10
+
+### ผิดพลาด 2: Query category ไม่ตรง enum (คาดหวัง 400)
+GET {{host}}/menus?category=steak
+
+### ผิดพลาด 3: คำค้น q เป็นค่าว่าง (คาดหวัง 400)
+GET {{host}}/menus/search?q=   
+
+### ผิดพลาด 4: POST ผิดกฎข้ามเขตข้อมูล category เป็น drink แต่ spicyLevel > 0 (คาดหวัง 400)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ชาไทย",
+  "shop": "ร้านน้ำปั่น",
+  "category": "drink",
+  "price": 35,
+  "spicyLevel": 2
+}
+
+### ผิดพลาด 5: POST ราคาต่ำกว่า 10 บาท (คาดหวัง 400)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ข้าวเปล่า",
+  "shop": "ร้านป้าแดง",
+  "category": "rice",
+  "price": 5,
+  "spicyLevel": 0
+}
+
+### ผิดพลาด 6: PATCH ส่ง Body ว่าง {} (คาดหวัง 400)
+PATCH {{host}}/menus/1
+Content-Type: application/json
+
+{}
+
+### ผิดพลาด 7: PATCH แอบส่ง id (คาดหวัง 400)
+PATCH {{host}}/menus/1
+Content-Type: application/json
+
+{
+  "id": 99
+}
