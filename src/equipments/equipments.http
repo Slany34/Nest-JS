@@ -1,0 +1,147 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการทั้งหมดแบบแบ่งหน้า คาดหวัง 200
+GET {{host}}/equipments?page=1&limit=3
+
+### 2. กรองด้วย type และ status พร้อมกัน คาดหวัง 200
+GET {{host}}/equipments?type=sensor&status=available
+
+### 3. ค้นหาจากชื่ออุปกรณ์ไม่สนตัวพิมพ์ใหญ่เล็ก คาดหวัง 200
+GET {{host}}/equipments/search?q=SENSOR
+
+### 4. อ่านอุปกรณ์รายตัวตาม id คาดหวัง 200
+GET {{host}}/equipments/1
+
+### 5. สร้างอุปกรณ์ใหม่ คาดหวัง 201
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Oscilloscope Rigol DS1054Z",
+  "type": "sensor",
+  "status": "available",
+  "pricePerDay": 250,
+  "year": 2567
+}
+
+### 6. แก้ไขบางเขตข้อมูลด้วย PATCH คาดหวัง 200
+PATCH {{host}}/equipments/2
+Content-Type: application/json
+
+{
+  "status": "available",
+  "pricePerDay": 480
+}
+
+### 7. ลบอุปกรณ์ตาม id คาดหวัง 204
+DELETE {{host}}/equipments/10
+
+### 8. ข้อมูลผิด: type ไม่อยู่ในรายการที่กำหนด คาดหวัง 400
+GET {{host}}/equipments?type=drone
+
+### 9. ข้อมูลผิด: ส่งค่า pricePerDay เกินขอบเขตตอนสร้าง คาดหวัง 400
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "High-End Camera",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 9999,
+  "year": 2567
+}
+
+### 10. ไม่พบรายการตาม id คาดหวัง 404
+GET {{host}}/equipments/999
+
+
+
+02-
+
+@host = http://localhost:3000/v1
+
+### 1. ดูรายการอุปกรณ์ทั้งหมด (คาดหวัง 200)
+GET {{host}}/equipments?page=1&limit=3
+
+### 2. กรองตาม category และ status (คาดหวัง 200)
+GET {{host}}/equipments?category=camera&status=available
+
+### 3. ค้นหาอุปกรณ์ (คาดหวัง 200)
+GET {{host}}/equipments/search?q=sony
+
+### 4. ดูอุปกรณ์รายตัว (คาดหวัง 200)
+GET {{host}}/equipments/1
+
+### 5. สร้างอุปกรณ์ใหม่พร้อมแอบส่ง id เพื่อทดสอบกัน Mass Assignment (คาดหวัง 201 และได้ id: 11)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "Canon EOS R6",
+  "category": "camera",
+  "status": "available",
+  "pricePerDay": 500,
+  "year": 2567
+}
+
+### 6. แก้ไขข้อมูลอุปกรณ์ (คาดหวัง 200)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "pricePerDay": 600
+}
+
+### 7. ลบอุปกรณ์ (คาดหวัง 204)
+DELETE {{host}}/equipments/11
+
+### ผิดพลาด 1: Query page=0 และ limit=100 (คาดหวัง 400)
+GET {{host}}/equipments?page=0&limit=100
+
+### ผิดพลาด 2: Query category ไม่ตรง enum (คาดหวัง 400)
+GET {{host}}/equipments?category=drone
+
+### ผิดพลาด 3: คำค้น q เป็นค่าว่าง (คาดหวัง 400)
+GET {{host}}/equipments/search?q=
+
+### ผิดพลาด 4: POST ผิดกฎข้ามเขตข้อมูล status เป็น repair แต่ pricePerDay ไม่ใช่ 0 (คาดหวัง 400)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Projector Epson",
+  "category": "projector",
+  "status": "repair",
+  "pricePerDay": 300,
+  "year": 2566
+}
+
+### ผิดพลาด 5: POST ส่ง year อยู่นอกช่วง 2550-2569 (คาดหวัง 400)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Sensor DHT22",
+  "category": "sensor",
+  "status": "available",
+  "pricePerDay": 50,
+  "year": 2540
+}
+
+### ผิดพลาด 6: PATCH ส่ง Body ว่าง {} (คาดหวัง 400)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{}
+
+### ผิดพลาด 7: PATCH แอบส่ง id (คาดหวัง 400)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "id": 99
+}
+
+### ผิดพลาด 8: Route param ไม่ใช่ตัวเลข (คาดหวัง 400 จาก ParseIntPipe)
+GET {{host}}/equipments/abc

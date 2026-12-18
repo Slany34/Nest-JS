@@ -1,9 +1,27 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Booking, bookings } from './bookings.data.js';
+import {
+  CreateBookingDto,
+  UpdateBookingDto,
+} from './schema/booking.schema.js';
+
+export interface Booking extends CreateBookingDto {
+  id: number;
+}
 
 @Injectable()
 export class BookingsService {
-  private items: Booking[] = [...bookings];
+  private items: Booking[] = [
+    { id: 1, room: 'R301', bookedBy: 'สมชาย ใจดี', date: '2026-05-10', startHour: 9, hours: 2 },
+    { id: 2, room: 'R302', bookedBy: 'สมหญิง รักเรียน', date: '2026-05-10', startHour: 13, hours: 2 },
+    { id: 3, room: 'R401', bookedBy: 'วิชัย ตั้งใจ', date: '2026-05-11', startHour: 10, hours: 3 },
+    { id: 4, room: 'R402', bookedBy: 'มานี มีนา', date: '2026-05-11', startHour: 14, hours: 2 },
+    { id: 5, room: 'R301', bookedBy: 'ปิติ ยินดี', date: '2026-05-12', startHour: 8, hours: 4 },
+    { id: 6, room: 'R302', bookedBy: 'ชูใจ ใฝ่รู้', date: '2026-05-12', startHour: 15, hours: 2 },
+    { id: 7, room: 'R401', bookedBy: 'วีระ กล้าหาญ', date: '2026-05-13', startHour: 9, hours: 3 },
+    { id: 8, room: 'R402', bookedBy: 'กานดา สุขใจ', date: '2026-05-13', startHour: 16, hours: 2 },
+    { id: 9, room: 'R301', bookedBy: 'อนันต์ พัฒนา', date: '2026-05-14', startHour: 11, hours: 2 },
+    { id: 10, room: 'R302', bookedBy: 'สมชาย ใจดี', date: '2026-05-14', startHour: 14, hours: 3 },
+  ];
   private nextId = 11;
 
   findAll(
@@ -12,12 +30,13 @@ export class BookingsService {
     page: number,
     limit: number,
   ) {
-    const filtered = this.items.filter((item) => {
-      const matchRoom = room ? item.room === room : true;
-      const matchDate = date ? item.date === date : true;
-      return matchRoom && matchDate;
-    });
-
+    let filtered = this.items;
+    if (room) {
+      filtered = filtered.filter((b) => b.room === room);
+    }
+    if (date) {
+      filtered = filtered.filter((b) => b.date === date);
+    }
     const start = (page - 1) * limit;
     return {
       data: filtered.slice(start, start + limit),
@@ -30,36 +49,33 @@ export class BookingsService {
     };
   }
 
-  search(keyword: string) {
-    const q = keyword.trim().toLowerCase();
-    return this.items.filter((item) =>
-      item.bookedBy.toLowerCase().includes(q),
-    );
+  search(keyword: string): Booking[] {
+    const k = keyword.toLowerCase();
+    return this.items.filter((b) => b.bookedBy.toLowerCase().includes(k));
   }
 
   findOne(id: number): Booking {
-    const found = this.items.find((item) => item.id === id);
-    if (!found) {
+    const booking = this.items.find((b) => b.id === id);
+    if (!booking) {
       throw new NotFoundException(`ไม่พบการจองรหัส ${id}`);
     }
-    return found;
+    return booking;
   }
 
-  create(input: Omit<Booking, 'id'>): Booking {
-    const created: Booking = { id: this.nextId++, ...input };
-    this.items.push(created);
-    return created;
+  create(input: CreateBookingDto): Booking {
+    const booking: Booking = { id: this.nextId++, ...input };
+    this.items.push(booking);
+    return booking;
   }
 
-  update(id: number, changes: Partial<Omit<Booking, 'id'>>): Booking {
-    const item = this.findOne(id);
-    Object.assign(item, changes);
-    return item;
+  update(id: number, changes: UpdateBookingDto): Booking {
+    const booking = this.findOne(id);
+    Object.assign(booking, changes);
+    return booking;
   }
 
   remove(id: number): void {
-    const item = this.findOne(id);
-    const index = this.items.indexOf(item);
-    this.items.splice(index, 1);
+    const booking = this.findOne(id);
+    this.items.splice(this.items.indexOf(booking), 1);
   }
 }
