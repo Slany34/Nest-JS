@@ -1,0 +1,5 @@
+npx prisma init --datasource-provider mysql --no-skills
+npx prisma validate
+npx prisma migrate dev --name <ชื่อ>
+npx prisma generate
+npx prisma db seed

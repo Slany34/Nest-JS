@@ -46,3 +46,8 @@ export { Prisma }
  * 
  */
 export type Book = Prisma.BookModel
+/**
+ * Model Booking
+ * 
+ */
+export type Booking = Prisma.BookingModel

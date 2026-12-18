@@ -1,26 +1,27 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
-  Param,
-  Query,
   Body,
-  ParseIntPipe,
+  Controller,
+  Delete,
+  Get,
   HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
-import { BookingsService } from './bookings.service.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { BookingsService } from './bookings.service.js';
 import {
+  BookingIdSchema,
   CreateBookingSchema,
-  UpdateBookingSchema,
   QueryBookingsSchema,
   SearchBookingsSchema,
+  UpdateBookingSchema,
+  type BookingIdDto,
   type CreateBookingDto,
-  type UpdateBookingDto,
   type QueryBookingsDto,
   type SearchBookingsDto,
+  type UpdateBookingDto,
 } from './schema/booking.schema.js';
 
 @Controller({ path: 'bookings', version: '1' })
@@ -31,24 +32,18 @@ export class BookingsController {
   findAll(
     @Query(new ZodValidationPipe(QueryBookingsSchema)) query: QueryBookingsDto,
   ) {
-    return this.bookingsService.findAll(
-      query.room,
-      query.date,
-      query.page,
-      query.limit,
-    );
+    return this.bookingsService.findAll(query);
   }
 
   @Get('search')
-  search(
-    @Query(new ZodValidationPipe(SearchBookingsSchema))
-    query: SearchBookingsDto,
+  async search(
+    @Query(new ZodValidationPipe(SearchBookingsSchema)) { q }: SearchBookingsDto,
   ) {
-    return { data: this.bookingsService.search(query.q) };
+    return { data: await this.bookingsService.search(q) };
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param(new ZodValidationPipe(BookingIdSchema)) { id }: BookingIdDto) {
     return this.bookingsService.findOne(id);
   }
 
@@ -61,7 +56,7 @@ export class BookingsController {
 
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param(new ZodValidationPipe(BookingIdSchema)) { id }: BookingIdDto,
     @Body(new ZodValidationPipe(UpdateBookingSchema)) dto: UpdateBookingDto,
   ) {
     return this.bookingsService.update(id, dto);
@@ -69,7 +64,9 @@ export class BookingsController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number): void {
-    this.bookingsService.remove(id);
+  async remove(
+    @Param(new ZodValidationPipe(BookingIdSchema)) { id }: BookingIdDto,
+  ): Promise<void> {
+    await this.bookingsService.remove(id);
   }
 }

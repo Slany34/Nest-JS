@@ -143,3 +143,88 @@ Content-Type: application/json
 {
   "id": 99
 }
+
+
+
+
+04
+
+@baseUrl = http://localhost:3000/v1/bookings
+
+### 1. แสดงรายการทั้งหมด (คาดหวัง 200)
+GET {{baseUrl}}?page=1&limit=5
+
+### 2. กรองตามห้อง (คาดหวัง 200 และ meta.total นับเฉพาะห้องที่เลือก)
+GET {{baseUrl}}?room=R301&page=1&limit=5
+
+### 3. ค้นหาจากชื่อผู้จอง (คาดหวัง 200)
+GET {{baseUrl}}/search?q=สมชาย
+
+### 4. เพิ่มการจองใหม่พร้อม bookingCode (คาดหวัง 201)
+# @name createBooking
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookingCode": "BK-2026-001",
+  "bookedBy": "สมศักดิ์ ใจดี",
+  "date": "2026-06-15",
+  "startHour": 10,
+  "hours": 2
+}
+
+### 5. ทดสอบ bookingCode ซ้ำ (คาดหวัง 409 พร้อม errors ที่มี field: bookingCode)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-2026-001",
+  "bookedBy": "มานี มีนา",
+  "date": "2026-06-16",
+  "startHour": 9,
+  "hours": 2
+}
+
+### 6. อ่านกลับด้วย id ที่สร้างจริง (ลองรีสตาร์ตเซิร์ฟเวอร์แล้วกดซ้ำ ต้องยังได้ 200)
+GET {{baseUrl}}/{{createBooking.response.body.$.id}}
+
+### 7. แก้ไขข้อมูลบางฟิลด์ (คาดหวัง 200)
+PATCH {{baseUrl}}/{{createBooking.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "room": "R402",
+  "hours": 3
+}
+
+### 8. ทดสอบส่งข้อมูลผิดรูปแบบ startHour + hours เกิน 20 (คาดหวัง 400 จาก ZodValidationPipe)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-2026-002",
+  "bookedBy": "มานี มีนา",
+  "date": "2026-06-16",
+  "startHour": 18,
+  "hours": 3
+}
+
+### 9. ทดสอบ id ไม่ใช่ตัวเลข (คาดหวัง 400 จาก ZodValidationPipe ที่ field: id)
+GET {{baseUrl}}/abc
+
+### 10. ทดสอบ id ที่ไม่มีอยู่จริง (คาดหวัง 404)
+GET {{baseUrl}}/999
+
+### 11. แก้ไข id ที่ไม่มีอยู่จริง (คาดหวัง 404)
+PATCH {{baseUrl}}/999
+Content-Type: application/json
+
+{
+  "hours": 2
+}
+
+### 12. ลบรายการที่สร้างขึ้น (คาดหวัง 204 ไม่มี body)
+DELETE {{baseUrl}}/{{createBooking.response.body.$.id}}

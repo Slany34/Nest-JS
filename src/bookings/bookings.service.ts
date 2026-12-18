@@ -1,81 +1,124 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
 import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, type Booking } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type {
   CreateBookingDto,
+  QueryBookingsDto,
   UpdateBookingDto,
 } from './schema/booking.schema.js';
 
-export interface Booking extends CreateBookingDto {
-  id: number;
-}
-
 @Injectable()
 export class BookingsService {
-  private items: Booking[] = [
-    { id: 1, room: 'R301', bookedBy: 'สมชาย ใจดี', date: '2026-05-10', startHour: 9, hours: 2 },
-    { id: 2, room: 'R302', bookedBy: 'สมหญิง รักเรียน', date: '2026-05-10', startHour: 13, hours: 2 },
-    { id: 3, room: 'R401', bookedBy: 'วิชัย ตั้งใจ', date: '2026-05-11', startHour: 10, hours: 3 },
-    { id: 4, room: 'R402', bookedBy: 'มานี มีนา', date: '2026-05-11', startHour: 14, hours: 2 },
-    { id: 5, room: 'R301', bookedBy: 'ปิติ ยินดี', date: '2026-05-12', startHour: 8, hours: 4 },
-    { id: 6, room: 'R302', bookedBy: 'ชูใจ ใฝ่รู้', date: '2026-05-12', startHour: 15, hours: 2 },
-    { id: 7, room: 'R401', bookedBy: 'วีระ กล้าหาญ', date: '2026-05-13', startHour: 9, hours: 3 },
-    { id: 8, room: 'R402', bookedBy: 'กานดา สุขใจ', date: '2026-05-13', startHour: 16, hours: 2 },
-    { id: 9, room: 'R301', bookedBy: 'อนันต์ พัฒนา', date: '2026-05-14', startHour: 11, hours: 2 },
-    { id: 10, room: 'R302', bookedBy: 'สมชาย ใจดี', date: '2026-05-14', startHour: 14, hours: 3 },
-  ];
-  private nextId = 11;
+  constructor(private readonly prisma: PrismaService) {}
 
-  findAll(
-    room: string | undefined,
-    date: string | undefined,
-    page: number,
-    limit: number,
-  ) {
-    let filtered = this.items;
-    if (room) {
-      filtered = filtered.filter((b) => b.room === room);
-    }
-    if (date) {
-      filtered = filtered.filter((b) => b.date === date);
-    }
-    const start = (page - 1) * limit;
-    return {
-      data: filtered.slice(start, start + limit),
-      meta: {
-        page,
-        limit,
-        total: filtered.length,
-        totalPages: Math.ceil(filtered.length / limit),
-      },
-    };
+  async findAll({ room, date, page, limit }: QueryBookingsDto) {
+    const where: Prisma.BookingWhereInput = {};
+    if (room) where.room = room;
+    if (date) where.date = date;
+
+    return this.prisma.$transaction(async (tx) => {
+      const total = await tx.booking.count({ where });
+      const totalPages = Math.ceil(total / limit);
+      const data =
+        page > totalPages
+          ? []
+          : await tx.booking.findMany({
+              where,
+              skip: (page - 1) * limit,
+              take: limit,
+              orderBy: { id: 'asc' },
+            });
+      return {
+        data,
+        meta: { page, limit, total, totalPages },
+      };
+    });
   }
 
-  search(keyword: string): Booking[] {
-    const k = keyword.toLowerCase();
-    return this.items.filter((b) => b.bookedBy.toLowerCase().includes(k));
+  async search(keyword: string) {
+    const needle = keyword.toLowerCase();
+    return this.prisma.$queryRaw<Booking[]>`
+      SELECT id, room, bookingCode, bookedBy, date, startHour, hours, createdAt
+      FROM bookings
+      WHERE LOCATE(
+        CAST(${needle} AS BINARY),
+        CAST(LOWER(bookedBy) AS BINARY)
+      ) > 0
+      ORDER BY id ASC
+    `;
   }
 
-  findOne(id: number): Booking {
-    const booking = this.items.find((b) => b.id === id);
-    if (!booking) {
-      throw new NotFoundException(`ไม่พบการจองรหัส ${id}`);
-    }
+  async findOne(id: number) {
+    const booking = await this.prisma.booking.findUnique({ where: { id } });
+    if (!booking) throw new NotFoundException(`ไม่พบการจองรหัส ${id}`);
     return booking;
   }
 
-  create(input: CreateBookingDto): Booking {
-    const booking: Booking = { id: this.nextId++, ...input };
-    this.items.push(booking);
-    return booking;
+  async create(data: CreateBookingDto) {
+    try {
+      return await this.prisma.booking.create({ data });
+    } catch (error) {
+      throw this.toHttpError(error);
+    }
   }
 
-  update(id: number, changes: UpdateBookingDto): Booking {
-    const booking = this.findOne(id);
-    Object.assign(booking, changes);
-    return booking;
+  async update(id: number, data: UpdateBookingDto) {
+    try {
+      return await this.prisma.booking.update({ where: { id }, data });
+    } catch (error) {
+      throw this.toHttpError(error, id);
+    }
   }
 
-  remove(id: number): void {
-    const booking = this.findOne(id);
-    this.items.splice(this.items.indexOf(booking), 1);
+  async remove(id: number): Promise<void> {
+    try {
+      await this.prisma.booking.delete({ where: { id } });
+    } catch (error) {
+      throw this.toHttpError(error, id);
+    }
+  }
+
+  private toHttpError(error: unknown, id?: number): unknown {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+      return error;
+    }
+
+    if (error.code === 'P2025' && id !== undefined) {
+      return new NotFoundException(`ไม่พบการจองรหัส ${id}`);
+    }
+
+    if (error.code === 'P2002') {
+      return new ConflictException({
+        statusCode: 409,
+        message: 'ข้อมูลซ้ำกับรายการที่มีอยู่แล้ว',
+        errors: [
+          { field: 'bookingCode', message: 'bookingCode นี้ถูกใช้ไปแล้ว' },
+        ],
+      });
+    }
+
+    if (error.code === 'P2000') {
+      const details = error.meta?.driverAdapterError as
+        | { cause?: { column?: string } }
+        | undefined;
+      const column = details?.cause?.column ?? error.meta?.column_name;
+      return new BadRequestException({
+        statusCode: 400,
+        message: 'ข้อมูลที่ส่งมาไม่ถูกต้อง',
+        errors: [
+          {
+            field: typeof column === 'string' ? column : 'body',
+            message: 'ข้อความยาวเกินขนาดที่ฐานข้อมูลรับได้',
+          },
+        ],
+      });
+    }
+
+    return error;
   }
 }

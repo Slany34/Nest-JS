@@ -26,3 +26,15 @@ model Book {
   @@map("books")
 }
 
+model Booking {
+  id        Int      @id @default(autoincrement())
+  room      String   @db.VarChar(20)
+  bookedBy  String   @db.VarChar(100)
+  date      String   @db.VarChar(10)
+  startHour Int
+  hours     Int
+  createdAt DateTime @default(now())
+  bookingCode String?  @unique @db.VarChar(20)
+
+  @@map("bookings")
+}
